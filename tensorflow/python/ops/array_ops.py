@@ -3541,16 +3541,20 @@ def meshgrid(*args, **kwargs):
     # Create parameters for broadcasting each tensor to the full size
     shapes = [size(x) for x in args]
 
-    output_dtype = ops.convert_to_tensor(args[0]).dtype.base_dtype
-
     if indexing == "xy" and ndim > 1:
       output[0] = reshape(output[0], (1, -1) + (1,) * (ndim - 2))
       output[1] = reshape(output[1], (-1, 1) + (1,) * (ndim - 2))
       shapes[0], shapes[1] = shapes[1], shapes[0]
 
     # TODO(nolivia): improve performance with a broadcast
-    mult_fact = ones(shapes, output_dtype)
-    return [x * mult_fact for x in output]
+    # Build the broadcast factor in each input's own dtype, so that inputs of
+    # different dtypes keep their dtype and values.
+    mult_facts = {}
+    for x in output:
+      dtype = x.dtype.base_dtype
+      if dtype not in mult_facts:
+        mult_facts[dtype] = ones(shapes, dtype)
+    return [x * mult_facts[x.dtype.base_dtype] for x in output]
 
 
 NEW_AXIS = -1

@@ -810,6 +810,27 @@ class MeshgridTest(test_util.TensorFlowTestCase):
         self._compareDiff(x, y, False)
         self._compareDiff(x, a, False)
 
+  def testMixedDtypes(self):
+    inputs = {
+        "bool": np.array([True, False]),
+        "float32": np.array([1., 2., 0.], dtype=np.float32),
+        "int32": np.array([3, 4, 5, 6], dtype=np.int32),
+    }
+    orders = [
+        ("bool", "float32"),
+        ("float32", "bool"),
+        ("int32", "float32"),
+        ("float32", "int32", "bool"),
+    ]
+    for order in orders:
+      args = [inputs[k] for k in order]
+      for indexing in ("xy", "ij"):
+        expected = np.meshgrid(*args, indexing=indexing)
+        actual = array_ops.meshgrid(*args, indexing=indexing)
+        for e, a in zip(expected, actual):
+          self.assertEqual(dtypes.as_dtype(e.dtype), a.dtype)
+          self.assertAllEqual(e, self.evaluate(a))
+
 
 class StridedSliceChecker(object):
   """Check a given tensor against the numpy result."""
